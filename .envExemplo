@@ -1,0 +1,9 @@
+RABBIT_USER=guest
+RABBIT_PASS=guest
+RABBIT_URL_QUEUES=http://localhost:15672/api/queues
+
+MONGODB_URI=mongodb+srv://user:password@cluster0.je9svqt.mongodb.net/Pizzaria_Mensageria?retryWrites=true&w=majority
+
+
+
+

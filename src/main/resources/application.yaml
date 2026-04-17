@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: mensageria
+  data:
+    mongodb:
+      uri: ${MONGODB_URI}
+      auto-index-creation: true
+      #uri: mongodb+srv:....
+    redis:
+      host: localhost
+      port: 6379
+
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    url: http://localhost:15672/api/queues
+    username: guest
+    password: guest
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+        concurrency: 3
+        max-concurrency: 10
+
+
+  kafka:
+    bootstrap-servers: ${KAFKA_HOST:localhost}:29092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+    consumer:
+      group-id: pizzaria-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "*"
+
+    listener:
+      ack-mode: record
+
+  logging:
+    level:
+      root: INFO
+
+      # Kafka (mais agressivo)
+      org.apache.kafka: ERROR
+      org.apache.kafka.clients: ERROR
+      org.apache.kafka.common: ERROR
+
+      # Spring Kafka
+      org.springframework.kafka: ERROR
+
+      # Spring geral
+      org.springframework: WARN
+
+      # MongoDB
+      org.mongodb.driver: WARN
+
+      # SUA aplicação
+      luizrd.mensageria: DEBUG

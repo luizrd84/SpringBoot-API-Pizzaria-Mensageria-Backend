@@ -1,0 +1,26 @@
+<configuration>
+
+    <!-- Appender de console -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Kafka silencioso -->
+    <logger name="org.apache.kafka" level="ERROR"/>
+    <logger name="org.apache.kafka.clients" level="ERROR"/>
+    <logger name="org.springframework.kafka" level="ERROR"/>
+
+    <!-- Spring reduzido -->
+    <logger name="org.springframework" level="WARN"/>
+
+    <!-- Sua aplicação -->
+    <logger name="luizrd.mensageria" level="DEBUG"/>
+
+    <!-- Root -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>
