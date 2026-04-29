@@ -15,6 +15,7 @@ Durante o desenvolvimento, foram explorados conceitos importantes como:
 - Integração entre serviços
 - Criação de APIs REST com Spring Boot
 - Consumo de APIs com Angular
+-
 - Gerenciamento de estado no frontend
 - Boas práticas de arquitetura para aplicações distribuídas
 
@@ -22,15 +23,8 @@ O objetivo do projeto é demonstrar, de forma prática, como sistemas modernos u
 
 ## Tecnologias utilizadas
 
-- **Node.js** – Backend da aplicação
-- **Angular** – Frontend da aplicação
-- **TypeScript** - Utilizando backend (Node.js) e no frontend (Angular)
-- **MySQL** – Banco de dados relacional
-- **Cloudinary** – Armazenamento e upload de arquivos
-- **JWT** – Autenticação e segurança de endpoints
-
-- **Java + Spring Boot** – Backend da aplicação
 - **Angular + TypeScript** – Frontend da aplicação
+- **Java + Spring Boot** – Backend da aplicação
 - **MongoDB** – Banco de dados NoSQL
 - **Apache Kafka** – Streaming de eventos
 - **RabbitMQ** – Mensageria baseada em filas
@@ -40,7 +34,6 @@ O objetivo do projeto é demonstrar, de forma prática, como sistemas modernos u
 Antes de iniciar o projeto, é necessário ter instalado:
 
 - Java (JDK 17 ou superior)
-- Node.js
 - Angular CLI
 
 ### Kafka e RabbitMQ via Docker
@@ -80,7 +73,7 @@ Após a criação do cluster, basta configurar a connection string no backend.
 
 ### Configuração da variável de ambiente
 
-No backend, crie um arquivo .env baseado no arquivo de exemplo .envExemplo disponível no projeto e adicione a seguinte variável:
+No backend, crie um arquivo .env baseado no arquivo de exemplo .envExemplo disponível no projeto e adicione a seguinte variável, alterando os campos user, password e cluster conforme a sua conta no MongoDB Atlas:
 
 ```
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/Pizzaria_Mensageria?retryWrites=true&w=majority
@@ -114,18 +107,13 @@ cd pizzaria-backend
 ./mvnw clean install
 ```
 
-4. Configurar as variáveis de ambiente
-
-- Criar um arquivo chamado .env, usando como exemplo o arquivo .envExemplo.
-- Informar senhas para o banco de dados.
-
-5. Rodar a aplicação
+4. Rodar a aplicação
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-6. O backend ficará disponível em:
+5. O backend ficará disponível em:
 
 ```
 http://localhost:8080
@@ -173,50 +161,76 @@ http://localhost:4200
 
 ## Funcionalidades da aplicação
 
-O projeto está em evolução, com o backend já possuindo diversas funcionalidades implementadas, enquanto o frontend ainda está em desenvolvimento.
+O projeto está em evolução, com grande parte das funcionalidades já implementadas. Abaixo o resumo das funcionalidades desenvolvidas e a serem desenvolvidas.
 
 ### Funcionalidades disponíveis no sistema
 
-- Listagem de pizzas disponíveis
-- Listagem de bebidas disponíveis
-- Realização de pedidos completos, incluindo:
-    - Seleção de pizzas e sabores
-    - Escolha de bebidas
-    - Opção entre entrega ou retirada
-    - Informações do cliente
-    - Processamento do pedido e pagamento
+#### Página Inicial (Pedidos)
 
-### Funcionalidades implementadas no backend
+- Visualização de pizzas e bebidas disponíveis
+- Carrinho de compras integrado
+- Montagem completa do pedido:
+- Seleção de pizzas e sabores
+- Inclusão de bebidas
+- Escolha do tipo de pedido:
+  - Entrega ou retirada
+  - Cálculo de frete (quando aplicável)
+  - Seleção da forma de pagamento
+  - Finalização do pedido
 
-- Cadastro de produtos
+#### Acompanhamento de Pedidos (Cliente)
+
+- Consulta de status dos pedidos realizados
+- Persistência dos pedidos no navegador (LocalStorage/Cookies)
+- Atualização automática do status dos pedidos
+
+#### Notificações em Tempo Real
+
+- Recebimento de notificações via WebSocket
+- Atualizações em tempo real sobre o status do pedido:
+  - Pedido aceito
+  - Em ppeparo
+  - Saiu para entrega
+  - Finalizado
+  - Integração com pedidos armazenados no navegador
+
+#### Dashboard da Pizzaria
+
+- Visualização de pedidos em tempo real
+- Gerenciamento completo do fluxo de pedidos:
+  - Aceitar pedido
+  - Cancelar pedido
+  - Marcar como em preparo
+  - Marcar como pronto
+  - Enviar para entrega
+  - Finalizar pedido
+- Resumo dos pedidos do dia
+- Melhor visualização operacional do fluxo de trabalho
+
+#### Controle de Estoque
+
+- Cadastro de produtos (pizzas, bebidas, etc.)
 - Cadastro de sabores
-- Cadastro de usuários
-- Autenticação de usuários
-- Dashboard de pedidos em andamento
-- Atualização de status dos pedidos:
-    - Recebido
-    - Em preparo
-    - Saiu para entrega
-    - Finalizado
+- Definição e atualização de quantidades em estoque
+- Gerenciamento de preços dos produtos
+
+#### Integrações e Arquitetura
+
+- Comunicação com backend via API
+- Integração com WebSocket para tempo real
 - Processamento de eventos via mensageria
-- Notificações para o sistema da pizzaria
-- Notificações para usuários
+- Sincronização de dados entre cliente e servidor
 
-### Funcionalidades em desenvolvimento (frontend)
+### Funcionalidades em desenvolvimento
 
-- Persistência de dados do pedido no navegador (cookies/local storage) para acompanhamento de status
-- Integração em tempo real com o backend
+- Notificações internas para a pizzaria (novos pedidos)
+- Alertas de estoque (baixo nível / reposição)
+- Melhorias no dashboard (indicadores e métricas)
+- Controle de acesso às funcionalidades administrativas
 
 ### Funcionalidades futuras / melhorias planejadas
 
-- Integração em tempo real com WebSocket para atualização instantânea de pedidos
-- Dashboard em tempo real para a pizzaria
-- Melhor visualização do fluxo de pedidos
 - Implementação de retry e dead-letter queue (DLQ) no Kafka/RabbitMQ
-- Histórico de pedidos por usuário
-- Sistema de avaliações de pedidos e produtos
-- Melhoria na experiência de checkout
-- Notificações em tempo real para clientes (pedido aceito, em preparo, etc.)
 - Implementação de dashboard em tempo real para monitoramento de eventos e filas (Kafka e RabbitMQ), permitindo visualizar o fluxo completo de processamento assíncrono dos pedidos, desde sua criação até a finalização
 
 ## Autor
