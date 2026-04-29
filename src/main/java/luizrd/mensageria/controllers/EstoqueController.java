@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -102,7 +103,7 @@ public class EstoqueController {
         }
 
         produtosRepository.saveAll(produtosParaSalvar);
-        return ResponseEntity.ok("Produtos atualizados com sucesso");
+        return ResponseEntity.ok(Map.of("mensagem", "Produtos atualizados com sucesso"));
     }
 
     @GetMapping("/buscarProdutos")
@@ -188,7 +189,8 @@ public class EstoqueController {
         }
 
         saboresRepository.saveAll(saboresParaSalvar);
-        return ResponseEntity.ok("Sabores atualizados com sucesso");
+
+        return ResponseEntity.ok(Map.of("mensagem", "Sabores atualizados com sucesso"));
     }
 
     //Deletar Sabor

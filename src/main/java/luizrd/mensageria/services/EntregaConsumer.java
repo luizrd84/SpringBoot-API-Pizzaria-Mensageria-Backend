@@ -47,7 +47,7 @@ public class EntregaConsumer {
         }
 
         //Entrega ainda não existe, criar a entrega...
-        entregaService.criarEntrega(event.getId());
+        entregaService.criarEntrega(event.getId(), pedido.getTelefone());
     }
 
 

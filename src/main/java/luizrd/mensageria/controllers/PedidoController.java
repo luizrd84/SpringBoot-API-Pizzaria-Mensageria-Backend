@@ -2,17 +2,14 @@ package luizrd.mensageria.controllers;
 
 import com.mongodb.DuplicateKeyException;
 import luizrd.mensageria.data.dto.*;
-import luizrd.mensageria.model.ItemPedido;
-import luizrd.mensageria.model.Pedido;
-import luizrd.mensageria.model.Produto;
-import luizrd.mensageria.model.Sabor;
-import luizrd.mensageria.repository.PedidosRepository;
-import luizrd.mensageria.repository.ProdutosRepository;
-import luizrd.mensageria.repository.SaboresRepository;
+import luizrd.mensageria.model.*;
+import luizrd.mensageria.repository.*;
 import luizrd.mensageria.services.NotaFiscalProducer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,19 +27,27 @@ public class PedidoController {
     private final ProdutosRepository produtosRepository;
     private final SaboresRepository saboresRepository;
     private final NotaFiscalProducer notaFiscalProducer;
+    private final EntregasRepository entregasRepository;
+    private final PagamentosRepository pagamentosRepository;
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
+
+
 
     public PedidoController(PedidosRepository repository,
                             KafkaTemplate<String, Object> kafkaTemplate,
                             ProdutosRepository produtosRepository,
                             SaboresRepository saboresRepository,
-                            NotaFiscalProducer notaFiscalProducer) {
+                            NotaFiscalProducer notaFiscalProducer,
+                            PagamentosRepository pagamentosRepository,
+                            EntregasRepository entregasRepository) {
         this.repository = repository;
         this.kafkaTemplate = kafkaTemplate;
         this.produtosRepository = produtosRepository;
         this.saboresRepository = saboresRepository;
         this.notaFiscalProducer = notaFiscalProducer;
+        this.entregasRepository = entregasRepository;
+        this.pagamentosRepository = pagamentosRepository;
     }
 
 
@@ -121,6 +126,7 @@ public class PedidoController {
                     }
                 }
             }
+            item.setValor(produto.getValor());
         }
 
 
@@ -239,9 +245,10 @@ public class PedidoController {
 
         List<Pedido> listaPendentesAceitacao = repository.findByStatus("PENDING");
 
+        /*
         if (listaPendentesAceitacao.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há pedidos pendentes de aceitação.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -269,9 +276,9 @@ public class PedidoController {
 
         List<Pedido> listaPendentesCozinha = repository.findByStatus("PREPARING");
 
-        if (listaPendentesCozinha.isEmpty()) {
+        /*if (listaPendentesCozinha.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há pedidos pendentes na cozinha.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -299,9 +306,9 @@ public class PedidoController {
 
         List<Pedido> listaPendentesRetirada = repository.findByStatus("READY-RETIRADA");
 
-        if (listaPendentesRetirada.isEmpty()) {
+        /*if (listaPendentesRetirada.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há pedidos pendentes para retirada.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -329,9 +336,9 @@ public class PedidoController {
 
         List<Pedido> listaPendentesEntrega = repository.findByStatus("READY-ENTREGA");
 
-        if (listaPendentesEntrega.isEmpty()) {
+        /*if (listaPendentesEntrega.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há pedidos pendentes de entrega.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -359,9 +366,9 @@ public class PedidoController {
 
         List<Pedido> listaEntregasACaminho = repository.findByStatus("A-CAMINHO");
 
-        if (listaEntregasACaminho.isEmpty()) {
+        /*if (listaEntregasACaminho.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há pedidos de entrega à caminho.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -392,9 +399,9 @@ public class PedidoController {
         List<Pedido> listaPedidosConcluidosEntrega = repository.findByStatusAndDataCriacaoAfter(
                 "CONCLUIDO-ENTREGA", seteDiasAtras);
 
-        if (listaPedidosConcluidosEntrega.isEmpty()) {
+        /*if (listaPedidosConcluidosEntrega.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há registros de pedidos entregues e concluídos nos últimos 7 dias.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -425,9 +432,38 @@ public class PedidoController {
         List<Pedido> listaPedidosConcluidosEntrega = repository.findByStatusAndDataCriacaoAfter(
                 "CONCLUIDO-ENTREGA", hoje);
 
-        if (listaPedidosConcluidosEntrega.isEmpty()) {
+        /*if (listaPedidosConcluidosEntrega.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há registros de pedidos entregues e concluídos neste data.");
+        }*/
+
+        List<Produto> produtos = produtosRepository.findAll();
+        Map<String, Produto> mapaProdutos = produtos.stream()
+                .collect(Collectors.toMap(Produto::getId, p -> p));
+        List<Sabor> sabores = saboresRepository.findAll();
+        Map<String, Sabor> mapaSabores = sabores.stream()
+                .collect(Collectors.toMap(Sabor::getId, s -> s));
+
+        List<PedidoRelatorioCompletoDTO> resultado = new ArrayList<>();
+
+        for(Pedido pedido : listaPedidosConcluidosEntrega) {
+
+            Optional<PedidoRelatorioCompletoDTO> pedidoCompleto = preencherPedidoCompleto(
+                    pedido.getId(), mapaProdutos, mapaSabores
+            );
+            if(!pedidoCompleto.isEmpty()) {
+                resultado.add(pedidoCompleto.get());
+            }
         }
+        return ResponseEntity.ok(resultado);
+    }
+
+    @GetMapping("/cancelados")
+    public ResponseEntity<?> listarCanceladosHoje() {
+
+        LocalDateTime hoje = LocalDate.now().atStartOfDay();
+
+        List<Pedido> listaPedidosConcluidosEntrega = repository.findByStatusAndDataCriacaoAfter(
+                "PEDIDO-CANCELADO", hoje);
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -459,9 +495,9 @@ public class PedidoController {
         List<Pedido> listaPedidosConcluidosEntrega = repository.findByStatusAndDataCriacaoAfter(
                 "CONCLUIDO-RETIRADA", seteDiasAtras);
 
-        if (listaPedidosConcluidosEntrega.isEmpty()) {
+        /*if (listaPedidosConcluidosEntrega.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há registros de pedidos retirados e concluídos nos últimos 7 dias.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -492,9 +528,9 @@ public class PedidoController {
         List<Pedido> listaPedidosConcluidosEntrega = repository.findByStatusAndDataCriacaoAfter(
                 "CONCLUIDO-RETIRADA", hoje);
 
-        if (listaPedidosConcluidosEntrega.isEmpty()) {
+        /*if (listaPedidosConcluidosEntrega.isEmpty()) {
             return ResponseEntity.badRequest().body("Não há registros de pedidos retirados e concluídos neste data.");
-        }
+        }*/
 
         List<Produto> produtos = produtosRepository.findAll();
         Map<String, Produto> mapaProdutos = produtos.stream()
@@ -532,6 +568,7 @@ public class PedidoController {
         PedidoRelatorioCompletoDTO result = new PedidoRelatorioCompletoDTO();
 
         result.setId(pedido.getId());
+        result.setValorFrete(pedido.getValorFrete());
         result.setStatus(pedido.getStatus());
         result.setCliente(pedido.getCliente());
         result.setEntrega(pedido.getTipoEntrega());
@@ -579,24 +616,97 @@ public class PedidoController {
 
 
     @PostMapping("/meus-pedidos-cookie")
-    public List<Pedido> meusPedidosSalvosCookie(@RequestBody List<PedidoCookieDTO> pedidos) {
+    public ResponseEntity<?> meusPedidosSalvosCookie(
+            @RequestBody List<PedidoCookieDTO> pedidos) {
 
-        List<Pedido> pedidosRetorno = new ArrayList<>();
-
-        for (PedidoCookieDTO dto : pedidos) {
-            Optional<Pedido> pedido = repository.findById(dto.getId());
-
-            if (pedido.isPresent() &&
-                    pedido.get().getTelefone().equals(dto.getTelefone())) {
-
-                pedidosRetorno.add(pedido.get());
-            }
+        if (pedidos == null || pedidos.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body("Lista de pedidos não pode ser vazia");
         }
 
-        return pedidosRetorno;
+        List<Pedido> resultadoBusca = repository.buscarPorIdETelefone(pedidos);
 
+        if (resultadoBusca.isEmpty()) {
+           /* return ResponseEntity
+                    .status(404)
+                    .body("Nenhum pedido encontrado");*/
+            return ResponseEntity.ok(resultadoBusca);
+        }
+
+        //Verifica se produtos e sabores são válidos
+        List<Produto> produtos = produtosRepository.findAll();
+        Map<String, Produto> mapaProdutos = produtos.stream()
+               .collect(Collectors.toMap(Produto::getId, p -> p));
+
+        List<Sabor> sabores = saboresRepository.findAll();
+        Map<String, Sabor> mapaSabores = sabores.stream()
+                .collect(Collectors.toMap(Sabor::getId, s -> s));
+
+
+
+        List<RetornoPedidosClienteDTO> pedidosRetorno = new ArrayList<>();
+
+        for (Pedido pedido: resultadoBusca) {
+
+            RetornoPedidosClienteDTO retornoPedido = new RetornoPedidosClienteDTO();
+
+            retornoPedido.setTipoEntrega(pedido.getTipoEntrega());
+            retornoPedido.setStatus(pedido.getStatus());
+            retornoPedido.setDataCriacao(pedido.getDataCriacao());
+            retornoPedido.setValorFrete(pedido.getValorFrete());
+
+            //entrega
+            Optional<Entrega> entrega = entregasRepository.findByPedidoId(pedido.getId());
+            if (entrega.isPresent()) {
+                retornoPedido.setHorarioEntrega(entrega.get().getHorarioEntrega());
+            }
+
+            //pagamento
+            Optional<Pagamento> pagamento = pagamentosRepository.findByPedidoId(pedido.getId());
+            if (pagamento.isPresent()) {
+                retornoPedido.setStatusPagamento(pagamento.get().getStatus());
+                retornoPedido.setValor(pagamento.get().getValor());
+            }
+
+            List<ItemPedidoDTO> itensDTO = new ArrayList<>();
+            for(ItemPedido item : pedido.getItens()) {
+
+                ItemPedidoDTO itemDTO = new ItemPedidoDTO();
+
+                itemDTO.setValor(item.getValor());
+                itemDTO.setQuantidade(item.getQuantidade());
+
+                Produto produto = mapaProdutos.get(item.getProdutoId());
+
+                //Sabores
+                if(produto.getPizza()) {
+
+                    List<String> saboresNomes = new ArrayList<>();
+                    for(String saborId : item.getSaboresId()) {
+                        Sabor sabor = mapaSabores.get(saborId);
+                        if (sabor != null) {
+                            saboresNomes.add(sabor.getSabor());
+                        } else {
+                            saboresNomes.add("Sabor não encontrado no banco de dados");
+                        }
+                    }
+                    itemDTO.setSabores(saboresNomes);
+
+                }
+                itemDTO.setPizza(produto.getPizza());
+                itemDTO.setNome(produto.getNome());
+                itemDTO.setImagem(produto.getImagem());
+
+                itensDTO.add(itemDTO);
+            }
+
+            retornoPedido.setItens(itensDTO);
+
+            pedidosRetorno.add(retornoPedido);
+        }
+
+        return ResponseEntity.ok(pedidosRetorno);
     }
-
 
 }
 

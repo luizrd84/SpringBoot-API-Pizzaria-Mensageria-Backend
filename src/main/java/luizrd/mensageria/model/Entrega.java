@@ -21,6 +21,9 @@ public class Entrega {
     private String pedidoId;
 
     @Getter @Setter
+    private String telefone;
+
+    @Getter @Setter
     private String motorista;
 
     @Getter @Setter

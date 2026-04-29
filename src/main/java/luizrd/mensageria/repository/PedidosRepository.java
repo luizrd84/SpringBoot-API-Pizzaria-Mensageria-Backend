@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface PedidosRepository
-        extends MongoRepository<Pedido, String>{
+        extends MongoRepository<Pedido, String>, PedidosRepositoryCustom {
 
     List<Pedido> findByStatus(String status);
 

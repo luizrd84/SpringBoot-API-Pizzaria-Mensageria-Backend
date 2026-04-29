@@ -26,11 +26,12 @@ public class EntregaService {
         this.retiradasRepository = retiradasRepository;
     }
 
-    public void criarEntrega(String pedidoId) {
+    public void criarEntrega(String pedidoId, String telefone) {
 
         Entrega entrega = new Entrega();
         entrega.setHorarioCriacao(new Date());
         entrega.setPedidoId(pedidoId);
+        entrega.setTelefone(telefone);
 
         entregasRepository.save(entrega);
 

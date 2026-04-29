@@ -1,6 +1,8 @@
 package luizrd.mensageria.controllers;
 
+import luizrd.mensageria.data.dto.BuscaPedidoIdDTO;
 import luizrd.mensageria.data.dto.CriarPagamentoDTO;
+import luizrd.mensageria.data.dto.PedidoCookieDTO;
 import luizrd.mensageria.model.*;
 import luizrd.mensageria.repository.PagamentosRepository;
 import luizrd.mensageria.repository.PedidosRepository;
@@ -11,10 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
@@ -63,7 +62,9 @@ public class PagamentoController {
         for(ItemPedido itemPedido : pedido.getItens() ) {
             Produto produto = mapaProdutos.get(itemPedido.getProdutoId());
 
-            valorTotal = valorTotal.add(produto.getValor());
+            valorTotal = valorTotal.add(
+                    itemPedido.getValor().multiply(BigDecimal.valueOf(itemPedido.getQuantidade()))
+            );
         }
 
         Pagamento salvar = new Pagamento();
@@ -145,7 +146,7 @@ public class PagamentoController {
     }
 
 
-    //enviar pagamento cartao
+    //enviar pagamento cartao de crédito
     @PatchMapping("/enviarPagamentoCartao/{id}")
     public ResponseEntity<?> enviarPagamentoCartao(@RequestBody CriarPagamentoDTO criarPagamentoDTO,
                                                    @PathVariable String id) {
@@ -192,6 +193,100 @@ public class PagamentoController {
         }
     }
 
+    //enviar pagamento cartao de débito
+    @PatchMapping("/enviarPagamentoCartaoDebito/{id}")
+    public ResponseEntity<?> enviarPagamentoCartaoDebito(@RequestBody CriarPagamentoDTO criarPagamentoDTO,
+                                                   @PathVariable String id) {
+
+        Optional<Pagamento> buscarPagamento = pagamentosRepository.findByPedidoId(criarPagamentoDTO.getPedidoId());
+
+        if (buscarPagamento.isEmpty()) {
+            return ResponseEntity.badRequest().body("Pagamento não encontrado.");
+        }
+        Pagamento pagamento = buscarPagamento.get();
+
+        if (!"PENDENTE".equals(pagamento.getStatus())) {
+            return ResponseEntity.badRequest().body("Status do pedido inválido.");
+        }
+
+        if (criarPagamentoDTO.getPedidoId() == null || criarPagamentoDTO.getPedidoId().isBlank()) {
+            return ResponseEntity.badRequest().body("pedidoId inválido");
+        }
+
+        if (!"PAGAMENTO-RETIRADA".equals(criarPagamentoDTO.getMomentoPagamento()) &&
+                !"PAGAMENTO-ANTECIPADO".equals(criarPagamentoDTO.getMomentoPagamento())) {
+            return ResponseEntity.badRequest().body("Momento do pagamento inválido");
+        }
+
+        if (!"CARTAO-DEBITO".equals(criarPagamentoDTO.getFormaPagamento())) {
+            return ResponseEntity.badRequest().body("Forma de pagamento inválida.");
+        }
+
+        BigDecimal valorDTO = criarPagamentoDTO.getValor().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal valorBD = pagamento.getValor().setScale(2, RoundingMode.HALF_UP);
+
+        if (valorDTO.compareTo(valorBD) == 0) {
+            //if(criarPagamentoDTO.getValor().equals(pagamento.getValor())) {
+            pagamento.setDataPagamento(new Date());
+            pagamento.setFormaPagamento(criarPagamentoDTO.getFormaPagamento());
+            pagamento.setMomentoPagamento(criarPagamentoDTO.getMomentoPagamento());
+            pagamento.setStatus("PAGO");
+
+            pagamentosRepository.save(pagamento);
+
+            return ResponseEntity.ok(pagamento);
+        } else {
+            return ResponseEntity.badRequest().body("Valor do Pagamento não confere.");
+        }
+    }
+
+    //enviar pagamento em Dinheiro
+    @PatchMapping("/enviarPagamentoDinheiro/{id}")
+    public ResponseEntity<?> enviarPagamentoDinheiro(@RequestBody CriarPagamentoDTO criarPagamentoDTO,
+                                                   @PathVariable String id) {
+
+        Optional<Pagamento> buscarPagamento = pagamentosRepository.findByPedidoId(criarPagamentoDTO.getPedidoId());
+
+        if (buscarPagamento.isEmpty()) {
+            return ResponseEntity.badRequest().body("Pagamento não encontrado.");
+        }
+        Pagamento pagamento = buscarPagamento.get();
+
+        if (!"PENDENTE".equals(pagamento.getStatus())) {
+            return ResponseEntity.badRequest().body("Status do pedido inválido.");
+        }
+
+        if (criarPagamentoDTO.getPedidoId() == null || criarPagamentoDTO.getPedidoId().isBlank()) {
+            return ResponseEntity.badRequest().body("pedidoId inválido");
+        }
+
+        if (!"PAGAMENTO-RETIRADA".equals(criarPagamentoDTO.getMomentoPagamento()) &&
+                !"PAGAMENTO-ANTECIPADO".equals(criarPagamentoDTO.getMomentoPagamento())) {
+            return ResponseEntity.badRequest().body("Momento do pagamento inválido");
+        }
+
+        if (!"DINHEIRO".equals(criarPagamentoDTO.getFormaPagamento())) {
+            return ResponseEntity.badRequest().body("Forma de pagamento inválida.");
+        }
+
+        BigDecimal valorDTO = criarPagamentoDTO.getValor().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal valorBD = pagamento.getValor().setScale(2, RoundingMode.HALF_UP);
+
+        if (valorDTO.compareTo(valorBD) == 0) {
+            //if(criarPagamentoDTO.getValor().equals(pagamento.getValor())) {
+            pagamento.setDataPagamento(new Date());
+            pagamento.setFormaPagamento(criarPagamentoDTO.getFormaPagamento());
+            pagamento.setMomentoPagamento(criarPagamentoDTO.getMomentoPagamento());
+            pagamento.setStatus("PAGO");
+
+            pagamentosRepository.save(pagamento);
+
+            return ResponseEntity.ok(pagamento);
+        } else {
+            return ResponseEntity.badRequest().body("Valor do Pagamento não confere.");
+        }
+    }
+
     //informar pagamento na retirada
     @PatchMapping("/informarPagamentoRetirada/{id}")
     public ResponseEntity<?> informarPagamentoRetirada(@RequestBody CriarPagamentoDTO criarPagamentoDTO,
@@ -219,8 +314,10 @@ public class PagamentoController {
         BigDecimal valorDTO = criarPagamentoDTO.getValor().setScale(2, RoundingMode.HALF_UP);
         BigDecimal valorBD = pagamento.getValor().setScale(2, RoundingMode.HALF_UP);
 
+
+
+
         if (valorDTO.compareTo(valorBD) == 0) {
-        //if(criarPagamentoDTO.getValor().equals(pagamento.getValor())) {
             pagamento.setFormaPagamento(criarPagamentoDTO.getFormaPagamento());
             pagamento.setMomentoPagamento(criarPagamentoDTO.getMomentoPagamento());
 
@@ -231,6 +328,25 @@ public class PagamentoController {
             return ResponseEntity.badRequest().body("Valor do Pagamento não confere.");
         }
 
+    }
+
+
+    @PostMapping("/buscaListaPagamentos")
+    public ResponseEntity<?> buscaListaPagamentos(
+            @RequestBody List<BuscaPedidoIdDTO> argumentosBusca) {
+
+        if (argumentosBusca == null || argumentosBusca.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body("Lista de pedidos não pode ser vazia");
+        }
+
+        List<Pagamento> resultadoBusca = pagamentosRepository.buscarPorPedidoId(argumentosBusca);
+
+        if (resultadoBusca.isEmpty()) {
+            resultadoBusca = new ArrayList<>();
+        }
+
+        return ResponseEntity.ok(resultadoBusca);
     }
 
 

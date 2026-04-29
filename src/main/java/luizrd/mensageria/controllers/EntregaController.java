@@ -1,8 +1,12 @@
 package luizrd.mensageria.controllers;
 
+import luizrd.mensageria.data.dto.BuscaPedidoIdDTO;
 import luizrd.mensageria.data.dto.IniciarEntregaDTO;
 import luizrd.mensageria.data.dto.PedidoSimplesEventDTO;
+import luizrd.mensageria.model.Entrega;
+import luizrd.mensageria.model.Pagamento;
 import luizrd.mensageria.model.Pedido;
+import luizrd.mensageria.repository.EntregasRepository;
 import luizrd.mensageria.repository.PedidosRepository;
 import luizrd.mensageria.services.EntregaService;
 import org.springframework.http.HttpStatus;
@@ -11,11 +15,16 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 @RestController
 @RequestMapping("/entrega")
 public class EntregaController {
 
     private final PedidosRepository repository;
+    private final EntregasRepository entregasRepository;
 
     private final EntregaService entregaService;
 
@@ -23,10 +32,12 @@ public class EntregaController {
 
     public EntregaController(PedidosRepository repository,
                             KafkaTemplate<String, Object> kafkaTemplate,
-                             EntregaService entregaService) {
+                             EntregaService entregaService,
+                             EntregasRepository entregasRepository) {
         this.repository = repository;
         this.kafkaTemplate = kafkaTemplate;
         this.entregaService = entregaService;
+        this.entregasRepository = entregasRepository;
 
     }
 
@@ -94,6 +105,42 @@ public class EntregaController {
     }
 
 
+    @GetMapping("/{pedidoId}")
+    public ResponseEntity<?> buscarEntregaPorPedidoId(@PathVariable String pedidoId) {
+
+        if (pedidoId == null || pedidoId.isBlank()) {
+            return ResponseEntity.badRequest().body("pedidoId inválido");
+        }
+
+        Optional<Entrega> entrega = entregasRepository.findByPedidoId(pedidoId);
+
+        if (entrega.isPresent()) {
+            return ResponseEntity.ok(entrega.get());
+        }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Entrega não encontrada");
+
+    }
+
+
+
+    @PostMapping("/buscaListaEntregas")
+    public ResponseEntity<?> buscaListaEntregas(
+            @RequestBody List<BuscaPedidoIdDTO> argumentosBusca) {
+
+        if (argumentosBusca == null || argumentosBusca.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body("Lista de pedidos não pode ser vazia");
+        }
+
+        List<Entrega> resultadoBusca = entregasRepository.buscarPorPedidoId(argumentosBusca);
+
+        if (resultadoBusca.isEmpty()) {
+            resultadoBusca = new ArrayList<>();
+        }
+
+        return ResponseEntity.ok(resultadoBusca);
+    }
 
 
 }

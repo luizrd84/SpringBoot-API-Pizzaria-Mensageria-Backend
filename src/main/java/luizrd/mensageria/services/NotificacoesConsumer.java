@@ -24,9 +24,18 @@ public class NotificacoesConsumer {
      */
 
     private static final Logger log = LoggerFactory.getLogger(NotificacoesConsumer.class);
+    private final NotificacoesWebSocketService notificacoesWebSocketService;
+
+    public NotificacoesConsumer (NotificacoesWebSocketService notificacoesWebSocketService) {
+        this.notificacoesWebSocketService = notificacoesWebSocketService;
+    }
 
     @KafkaListener(topics = "pedido.created", groupId = "notificacoes-group")
     public void consumePedidoCreated(PedidoCriadoEventDTO event) {
+
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getId(),
+                "Pedido Criado", "O seu pedido foi criado. Aguarde confirmação.");
 
         try {
             processarNotificacao("Mensagem para o cliente: O seu pedido foi criado. Aguarde confirmação.");
@@ -42,8 +51,26 @@ public class NotificacoesConsumer {
         }
     }
 
+
+    //TESTES WEBSOCKET - fiz apenas do de cima por enquanto
+
+
+
+
+
+
+
+
+
+
+
     @KafkaListener(topics = "pedido.accepted", groupId = "notificacoes-group")
     public void consumePedidoAccepted(PedidoSimplesEventDTO event) {
+
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getId(),
+                "Pedido Aceito", "O seu pedido foi aceito e está em preparação.");
+
 
         try {
             processarNotificacao("Mensagem para o cliente: O seu pedido foi aceito e está em preparação.");
@@ -56,6 +83,11 @@ public class NotificacoesConsumer {
     @KafkaListener(topics = "pedido.retirada.disponivel", groupId = "notificacoes-group")
     public void consumePedidoRetiradaDisponivel(PedidoSimplesEventDTO event) {
 
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getId(),
+                "Pedido pronto para Retirada",
+                "O seu pedido ficou pronto e está disponível para retirada.");
+
         try {
             processarNotificacao("Mensagem para o cliente: O seu pedido ficou pronto e está disponível para retirada.");
 
@@ -67,6 +99,11 @@ public class NotificacoesConsumer {
 
     @KafkaListener(topics = "pedido.retirada.concluida", groupId = "notificacoes-group")
     public void consumePedidoRetiradaConcluida(PedidoSimplesEventDTO event) {
+
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getId(),
+                "Pedido Finalizado",
+                "Pedido finalizado com sucesso. Agradecemos a preferência.");
 
         try {
             processarNotificacao("Mensagem para o cliente: Pedido finalizado com sucesso. Agradecemos a preferência.");
@@ -90,6 +127,11 @@ public class NotificacoesConsumer {
     @KafkaListener(topics = "pedido.entrega.iniciada", groupId = "notificacoes-group")
     public void consumePedidoEntregaIniciada(IniciarEntregaDTO event) {
 
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getPedidoId(),
+                "Pedido em rota de entrega.",
+                "O preparo do seu pedido foi concluído e o entregador está a caminho do seu endereço.");
+
         try {
             processarNotificacao("Mensagem para o cliente: O entregador está a caminho do seu endereço.");
 
@@ -101,6 +143,11 @@ public class NotificacoesConsumer {
     @KafkaListener(topics = "pedido.entrega.concluida", groupId = "notificacoes-group")
     public void consumePedidoEntregaConcluida(PedidoSimplesEventDTO event) {
 
+        //WebSocket Notificações:
+        notificacoesWebSocketService.enviarNotificacao(event.getId(),
+                "Entrega concluída.",
+                "Pedido finalizado com sucesso. Agradecemos a preferência.");
+
         try {
             processarNotificacao("Mensagem para o cliente: Pedido finalizado com sucesso. Agradecemos a preferência.");
 
@@ -108,7 +155,6 @@ public class NotificacoesConsumer {
             log.error("Erro ao processar notificação - pedido.entrega.concluida {}", event.getId(), e);
         }
     }
-
 
     //Poderia colocar no service
     public void processarNotificacao(String mensagem) {
@@ -121,19 +167,12 @@ public class NotificacoesConsumer {
         log.info(mensagem);
     }
 
+    //Outros? Nota fiscal.
+
     //notificar cliente (id pedido, telefone, mensagem) { ... }
     //notificar entregador
     //notificar pizzaria (caso do estoque por exemplo...)
-/*
-    OK - "pedido.created" - seu pedido foi criado. aguarde confirmação. - cozinha - avisar tambem.
-    OK - "pedido.accepted" - seu pedido foi aceito e está em preparação.
-    OK - "pedido.retirada.concluida" - agradecer pela preferencia
-    OK - "pedido.retirada.disponivel" - seu pedido ficou pronto para retirada
-    OK - "pedido.entrega.concluida" - agradecer pela preferencia
-    OK - "pedido.entrega.iniciada" - seu pedido ficou pronto e está a caminho
-    OK - "pedido.entrega.disponivel" - noticar entregador
-
-    pagamento - concluido - notificar???  não
+    /*
 
     notafiscal - notificacao quando emitida - notificar o cliente
 
@@ -141,7 +180,7 @@ public class NotificacoesConsumer {
 
     estoques - websocket... ver como funciona... mas por enquanto só escolher onde gerar essas notificações
     //estoque - ??? ver comportamento... gerar alertas de produtos baixos.
-*/
+    */
 
 
 }

@@ -116,7 +116,9 @@ public class NotaFiscalConsumer {
                 throw new RuntimeException("Produto não encontrado: " + itemPedido.getProdutoId());
             }
 
-            valorTotal.add(produto.getValor());
+            valorTotal = valorTotal.add(
+                    produto.getValor().multiply(BigDecimal.valueOf(itemPedido.getQuantidade()))
+            );
         }
 
         NotaFiscal nota = new NotaFiscal();

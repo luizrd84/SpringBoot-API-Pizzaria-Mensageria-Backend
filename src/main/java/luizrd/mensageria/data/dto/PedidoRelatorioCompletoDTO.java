@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import luizrd.mensageria.model.ItemPedido;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -25,6 +26,8 @@ public class PedidoRelatorioCompletoDTO {
     private Date dataCriacao;
     @Getter @Setter
     private String status;
+    @Getter @Setter
+    private BigDecimal valorFrete;
 
 }
 
